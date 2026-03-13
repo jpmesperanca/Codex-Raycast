@@ -118,13 +118,9 @@ async function resolveCodexCommand() {
   if (process.platform === "win32") {
     const appData = process.env.APPDATA || join(process.env.USERPROFILE || homedir(), "AppData", "Roaming");
     if (appData) {
-      const codexScriptPath = join(appData, "npm", "codex.ps1");
-      if (await pathExists(codexScriptPath)) {
-        cachedCodexCommand = {
-          command: "powershell.exe",
-          argsPrefix: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", codexScriptPath],
-          codexPath: codexScriptPath,
-        };
+      const windowsCodexCommand = await resolveWindowsCodexCommand(appData);
+      if (windowsCodexCommand) {
+        cachedCodexCommand = windowsCodexCommand;
         return cachedCodexCommand;
       }
     }
@@ -207,6 +203,10 @@ export function formatCodexError(error: unknown) {
 }
 
 function buildNotInstalledMessage() {
+  if (process.platform === "win32") {
+    return "Codex CLI is not available. Install `@openai/codex` with npm and make sure it is installed under `%APPDATA%\\npm`.";
+  }
+
   return "Codex CLI is not available. Install `codex` and try again.";
 }
 
@@ -221,4 +221,27 @@ async function pathExists(path: string) {
   } catch {
     return false;
   }
+}
+
+async function resolveWindowsCodexCommand(appData: string): Promise<CodexCommand | null> {
+  const npmRoot = join(appData, "npm");
+  const codexJsPath = join(npmRoot, "node_modules", "@openai", "codex", "bin", "codex.js");
+  if (await pathExists(codexJsPath)) {
+    return {
+      command: process.execPath,
+      argsPrefix: [codexJsPath],
+      codexPath: codexJsPath,
+    };
+  }
+
+  const codexPs1Path = join(npmRoot, "codex.ps1");
+  if (await pathExists(codexPs1Path)) {
+    return {
+      command: "powershell.exe",
+      argsPrefix: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", codexPs1Path],
+      codexPath: codexPs1Path,
+    };
+  }
+
+  return null;
 }
