@@ -26,6 +26,7 @@ export type CodexReadiness =
       status: "blocked";
       reason: "not-installed" | "not-logged-in" | "unavailable";
       message: string;
+      diagnostics?: string;
     };
 
 let cachedCodexCommand: CodexCommand | null = null;
@@ -142,32 +143,40 @@ export async function getCodexReadiness(): Promise<CodexReadiness> {
   }
 
   const codexCommand = await resolveCodexCommand();
+  const windowsDiagnostics =
+    process.platform === "win32" ? await collectWindowsCodexDiagnostics(codexCommand.command) : undefined;
 
   let loginResult: CommandResult;
   try {
     loginResult = await runCommand(codexCommand, ["login", "status"]);
   } catch (error) {
     if (typeof error === "object" && error && "code" in error && error.code === "ENOENT") {
+      logWindowsDiagnostics("not-installed", windowsDiagnostics);
       return {
         status: "blocked",
         reason: "not-installed",
         message: buildNotInstalledMessage(),
+        diagnostics: windowsDiagnostics,
       };
     }
 
+    logWindowsDiagnostics("unavailable", windowsDiagnostics, error);
     return {
       status: "blocked",
       reason: "unavailable",
       message: formatCodexError(error),
+      diagnostics: windowsDiagnostics,
     };
   }
 
   const loginOutput = `${loginResult.stdout}\n${loginResult.stderr}`;
   if (loginResult.code !== 0 || !/logged in/i.test(loginOutput)) {
+    logWindowsDiagnostics("not-logged-in", windowsDiagnostics);
     return {
       status: "blocked",
       reason: "not-logged-in",
       message: buildNotLoggedInMessage(),
+      diagnostics: windowsDiagnostics,
     };
   }
 
@@ -233,4 +242,86 @@ async function resolveWindowsCodexCommand(appData: string): Promise<CodexCommand
   }
 
   return null;
+}
+
+async function collectWindowsCodexDiagnostics(command: string) {
+  const envPath = process.env.Path ?? process.env.PATH ?? "";
+  const pathEntries = envPath.split(";").filter(Boolean);
+  const appData = process.env.APPDATA ?? "";
+  const npmRoot = appData ? join(appData, "npm") : "";
+  const codexCmdPath = npmRoot ? join(npmRoot, "codex.cmd") : "";
+  const codexPs1Path = npmRoot ? join(npmRoot, "codex.ps1") : "";
+  const codexJsPath = npmRoot ? join(npmRoot, "node_modules", "@openai", "codex", "bin", "codex.js") : "";
+  const fallbackCommand = appData ? await resolveWindowsCodexCommand(appData) : null;
+  const whereCommand = process.env.SystemRoot ? join(process.env.SystemRoot, "System32", "where.exe") : "where.exe";
+  const whereResult = await inspectCommand(whereCommand, ["codex"]);
+
+  const lines = [
+    `spawn target: ${command}`,
+    `APPDATA: ${appData || "<missing>"}`,
+    `PATH entries: ${pathEntries.length}`,
+    `PATH contains %APPDATA%\\npm: ${npmRoot ? String(pathEntries.includes(npmRoot)) : "false"}`,
+    `codex.cmd exists: ${codexCmdPath ? String(await pathExists(codexCmdPath)) : "false"}`,
+    `codex.ps1 exists: ${codexPs1Path ? String(await pathExists(codexPs1Path)) : "false"}`,
+    `codex.js exists: ${codexJsPath ? String(await pathExists(codexJsPath)) : "false"}`,
+    `fallback command: ${fallbackCommand ? fallbackCommand.codexPath : "<none>"}`,
+    `where codex: ${formatInspection(whereResult)}`,
+  ];
+
+  return lines.join("\n");
+}
+
+async function inspectCommand(command: string, args: string[]) {
+  try {
+    const result = await runCommand(
+      {
+        command,
+        argsPrefix: [],
+        codexPath: command,
+      },
+      args,
+    );
+
+    return {
+      code: result.code,
+      stdout: result.stdout,
+      stderr: result.stderr,
+    };
+  } catch (error) {
+    return {
+      error: formatCodexError(error),
+    };
+  }
+}
+
+function formatInspection(result: { code: number; stdout: string; stderr: string } | { error: string }) {
+  if ("error" in result) {
+    return `error (${result.error})`;
+  }
+
+  if (result.code !== 0) {
+    return `exit ${result.code}${result.stderr ? ` (${result.stderr})` : ""}`;
+  }
+
+  return result.stdout || "<no output>";
+}
+
+function logWindowsDiagnostics(
+  reason: "not-installed" | "not-logged-in" | "unavailable",
+  diagnostics?: string,
+  error?: unknown,
+) {
+  if (process.platform !== "win32") {
+    return;
+  }
+
+  const lines = [`[codex-raycast] readiness=${reason}`];
+  if (error instanceof Error) {
+    lines.push(`[codex-raycast] error=${error.message}`);
+  }
+  if (diagnostics) {
+    lines.push(`[codex-raycast] diagnostics\n${diagnostics}`);
+  }
+
+  console.log(lines.join("\n"));
 }

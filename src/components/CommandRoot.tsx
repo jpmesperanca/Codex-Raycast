@@ -15,6 +15,7 @@ type ViewState =
       status: "blocked";
       reason: "not-installed" | "not-logged-in" | "unavailable";
       message: string;
+      diagnostics?: string;
     };
 
 export default function CommandRoot() {
@@ -39,6 +40,7 @@ export default function CommandRoot() {
           status: "blocked",
           reason: readiness.reason,
           message: readiness.message,
+          diagnostics: readiness.diagnostics,
         });
       } catch (error) {
         if (!isCancelled) {
@@ -81,21 +83,21 @@ function buildMarkdown(viewState: ViewState) {
   }
 
   if (viewState.reason === "not-installed") {
-    return buildNotInstalledMarkdown(viewState.message);
+    return buildNotInstalledMarkdown(viewState.message, viewState.diagnostics);
   }
 
   if (viewState.reason === "not-logged-in") {
-    return buildNotLoggedInMarkdown(viewState.message);
+    return buildNotLoggedInMarkdown(viewState.message, viewState.diagnostics);
   }
 
-  return buildUnavailableMarkdown(viewState.message);
+  return buildUnavailableMarkdown(viewState.message, viewState.diagnostics);
 }
 
 function buildReadyMarkdown() {
   return "# Ask Codex";
 }
 
-function buildNotInstalledMarkdown(message: string) {
+function buildNotInstalledMarkdown(message: string, diagnostics?: string) {
   if (process.platform === "win32") {
     return `# Codex setup required
 
@@ -109,7 +111,7 @@ ${message}
 npm install -g @openai/codex
 \`\`\`
 
-##### After installing, reopen this command.`;
+##### After installing, reopen this command.${buildDiagnosticsMarkdown(diagnostics)}`;
   }
 
   return `# Codex setup required
@@ -130,10 +132,10 @@ brew install --cask codex
 npm install -g @openai/codex
 \`\`\`
 
-##### After installing, reopen this command.`;
+##### After installing, reopen this command.${buildDiagnosticsMarkdown(diagnostics)}`;
 }
 
-function buildNotLoggedInMarkdown(message: string) {
+function buildNotLoggedInMarkdown(message: string, diagnostics?: string) {
   return `# Codex login required
 
 ${message}
@@ -155,11 +157,25 @@ codex login
 \`\`\`bash
 codex login status
 \`\`\`
-`;
+${buildDiagnosticsMarkdown(diagnostics)}`;
 }
 
-function buildUnavailableMarkdown(message: string) {
+function buildUnavailableMarkdown(message: string, diagnostics?: string) {
   return `# Codex unavailable
 
-${message}`;
+${message}${buildDiagnosticsMarkdown(diagnostics)}`;
+}
+
+function buildDiagnosticsMarkdown(diagnostics?: string) {
+  if (!diagnostics) {
+    return "";
+  }
+
+  return `
+
+## Diagnostics
+
+\`\`\`text
+${diagnostics}
+\`\`\``;
 }
