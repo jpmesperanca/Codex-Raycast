@@ -96,6 +96,30 @@ function buildReadyMarkdown() {
 }
 
 function buildNotInstalledMarkdown(message: string) {
+  if (process.platform === "win32") {
+    return `# Codex setup required
+
+${message}
+
+## What to do
+
+### Install with npm
+
+\`\`\`powershell
+npm install -g @openai/codex
+\`\`\`
+
+### If Codex still is not found
+
+The extension looks for:
+
+\`\`\`text
+%APPDATA%\\npm\\codex.ps1
+\`\`\`
+
+##### After installing, reopen this command.`;
+  }
+
   return `# Codex setup required
 
 ${message}
@@ -118,6 +142,31 @@ npm install -g @openai/codex
 }
 
 function buildNotLoggedInMarkdown(message: string) {
+  if (process.platform === "win32") {
+    return `# Codex login required
+
+${message}
+
+## What to do
+
+Sign in through the local Codex PowerShell script, then return here.
+
+### Run in PowerShell
+
+##### Login using
+
+\`\`\`powershell
+& "$env:APPDATA\\npm\\codex.ps1" login
+\`\`\`
+
+##### Check login status
+
+\`\`\`powershell
+& "$env:APPDATA\\npm\\codex.ps1" login status
+\`\`\`
+`;
+  }
+
   return `# Codex login required
 
 ${message}
