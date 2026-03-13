@@ -108,7 +108,10 @@ async function resolveCodexPath() {
 
   const shellPath = process.env.SHELL || "/bin/zsh";
   const lookupResult = await runCommand(shellPath, ["-lc", "command -v codex"]);
-  const resolvedPath = lookupResult.stdout.split("\n").map((line) => line.trim()).find(Boolean);
+  const resolvedPath = lookupResult.stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .find(Boolean);
 
   if (lookupResult.code === 0 && resolvedPath) {
     cachedCodexPath = resolvedPath;
