@@ -1,6 +1,6 @@
-# Codex-Raycast
+# Ask Codex
 
-Raycast extension for asking questions through your local `codex` CLI session.
+Raycast extension for asking questions through your local `codex` CLI login.
 
 This extension works currently for macOS only.
 
@@ -16,11 +16,11 @@ command -v codex
 codex --version
 ```
 
-3. Log in with your ChatGPT account:
+3. Log in through the `codex` CLI:
 
 ```bash
 codex login
 codex login status
 ```
 
-The extension uses your local `codex login` session when it runs commands.
+The extension uses your local `codex login` session when it runs prompts.

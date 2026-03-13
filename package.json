@@ -1,8 +1,8 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
-  "name": "chatgpt-raycast",
-  "title": "ChatGPT Raycast",
-  "description": "Ask a question using your local ChatGPT-backed Codex login.",
+  "name": "codex-raycast",
+  "title": "Ask Codex",
+  "description": "Ask questions using your local Codex CLI login.",
   "icon": "icon.png",
   "license": "MIT",
   "author": "jpmesperanca",
@@ -11,21 +11,21 @@
   "commands": [
     {
       "name": "index",
-      "title": "Ask ChatGPT",
-      "description": "Ask a question and show the answer.",
+      "title": "Ask Codex",
+      "description": "Ask a question and show Codex's answer.",
       "mode": "view"
     }
   ],
   "dependencies": {
-    "@raycast/api": "^1.94.0"
+    "@raycast/api": "^1.104.9"
   },
   "devDependencies": {
-    "@raycast/eslint-config": "^2.0.4",
-    "@types/node": "^22.13.10",
-    "@types/react": "^19.0.12",
-    "eslint": "^9.22.0",
-    "prettier": "^3.5.3",
-    "typescript": "^5.8.2"
+    "@raycast/eslint-config": "^2.1.1",
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
+    "eslint": "^10.0.3",
+    "prettier": "^3.8.1",
+    "typescript": "^5.9.3"
   },
   "scripts": {
     "dev": "ray develop",

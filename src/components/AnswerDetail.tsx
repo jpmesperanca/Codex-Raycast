@@ -2,10 +2,11 @@ import { Action, ActionPanel, Detail, useNavigation } from "@raycast/api";
 import { useEffect, useState } from "react";
 
 import { askQuestion, formatCodexError } from "../codex";
+import type { Model } from "../models";
 
 type AnswerDetailProps = {
   question: string;
-  model: string;
+  model: Model;
 };
 
 export function AnswerDetail({ question, model }: AnswerDetailProps) {
@@ -57,7 +58,7 @@ export function AnswerDetail({ question, model }: AnswerDetailProps) {
   );
 }
 
-function buildMarkdown(question: string, model: string, answer: string, error: string | null) {
+function buildMarkdown(question: string, model: Model, answer: string, error: string | null) {
   if (error) {
     return `# Unable to answer\n\n## Model\n\n${model}\n\n## Question\n\n${question}\n\n## Error\n\n${error}`;
   }

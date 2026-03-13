@@ -1,27 +1,22 @@
+export enum Model {
+  GPT_5_4 = "gpt-5.4",
+  GPT_5_1_CODEX_MINI = "gpt-5.1-codex-mini",
+}
+
 export type ModelOption = {
-  slug: string;
+  value: Model;
   title: string;
 };
 
-export type ModelsState = {
-  defaultModel: string | null;
-  models: ModelOption[];
-};
+export const DEFAULT_MODEL = Model.GPT_5_4;
 
-const AVAILABLE_MODELS: ModelOption[] = [
+export const MODEL_OPTIONS: ModelOption[] = [
   {
-    slug: "gpt-5.4",
+    value: Model.GPT_5_4,
     title: "GPT 5.4",
   },
   {
-    slug: "gpt-5.1-codex-mini",
+    value: Model.GPT_5_1_CODEX_MINI,
     title: "GPT 5.1 Codex Mini",
   },
 ];
-
-export async function loadAvailableModels(): Promise<ModelsState> {
-  return {
-    defaultModel: AVAILABLE_MODELS[0]?.slug ?? null,
-    models: AVAILABLE_MODELS,
-  };
-}

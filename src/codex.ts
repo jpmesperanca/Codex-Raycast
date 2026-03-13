@@ -2,6 +2,8 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 
+import type { Model } from "./models";
+
 type CommandResult = {
   code: number;
   stdout: string;
@@ -10,7 +12,7 @@ type CommandResult = {
 
 let cachedCodexPath: string | null = null;
 
-export async function askQuestion(question: string, model: string): Promise<string> {
+export async function askQuestion(question: string, model: Model): Promise<string> {
   const codexPath = await ensureCodexReady();
 
   const tempDir = await mkdtemp(`${tmpdir()}/raycast-codex-`);
