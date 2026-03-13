@@ -29,6 +29,7 @@ export type CodexReadiness =
     };
 
 let cachedCodexCommand: CodexCommand | null = null;
+let cachedReadyCodexCommand: CodexCommand | null = null;
 
 export async function askQuestion(question: string, model: Model): Promise<string> {
   const codexCommand = await ensureCodexReady();
@@ -81,6 +82,7 @@ async function runCommand(commandSpec: CodexCommand, args: string[]): Promise<Co
       cwd: homedir(),
       env: process.env,
       stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
     });
 
     let stdout = "";
@@ -147,11 +149,18 @@ async function ensureCodexReady() {
 }
 
 export async function getCodexReadiness(): Promise<CodexReadiness> {
+  if (cachedReadyCodexCommand) {
+    return {
+      status: "ready",
+      codexCommand: cachedReadyCodexCommand,
+    };
+  }
+
   const codexCommand = await resolveCodexCommand();
 
-  let versionResult: CommandResult;
+  let loginResult: CommandResult;
   try {
-    versionResult = await runCommand(codexCommand, ["--version"]);
+    loginResult = await runCommand(codexCommand, ["login", "status"]);
   } catch (error) {
     if (typeof error === "object" && error && "code" in error && error.code === "ENOENT") {
       return {
@@ -168,25 +177,6 @@ export async function getCodexReadiness(): Promise<CodexReadiness> {
     };
   }
 
-  if (versionResult.code !== 0) {
-    return {
-      status: "blocked",
-      reason: "not-installed",
-      message: buildNotInstalledMessage(),
-    };
-  }
-
-  let loginResult: CommandResult;
-  try {
-    loginResult = await runCommand(codexCommand, ["login", "status"]);
-  } catch (error) {
-    return {
-      status: "blocked",
-      reason: "unavailable",
-      message: formatCodexError(error),
-    };
-  }
-
   const loginOutput = `${loginResult.stdout}\n${loginResult.stderr}`;
   if (loginResult.code !== 0 || !/logged in/i.test(loginOutput)) {
     return {
@@ -195,6 +185,8 @@ export async function getCodexReadiness(): Promise<CodexReadiness> {
       message: buildNotLoggedInMessage(),
     };
   }
+
+  cachedReadyCodexCommand = codexCommand;
 
   return {
     status: "ready",
@@ -215,18 +207,10 @@ export function formatCodexError(error: unknown) {
 }
 
 function buildNotInstalledMessage() {
-  if (process.platform === "win32") {
-    return "Codex CLI is not available. Install `@openai/codex` with npm and make sure `%APPDATA%\\Roaming\\npm\\codex.ps1` exists.";
-  }
-
   return "Codex CLI is not available. Install `codex` and try again.";
 }
 
 function buildNotLoggedInMessage() {
-  if (process.platform === "win32") {
-    return "Codex is not logged in. Run `codex login` in PowerShell and try again.";
-  }
-
   return "Codex is not logged in. Run `codex login` in Terminal and try again.";
 }
 
