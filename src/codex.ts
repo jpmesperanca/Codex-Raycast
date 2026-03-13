@@ -114,9 +114,9 @@ async function resolveCodexCommand() {
   }
 
   if (process.platform === "win32") {
-    const appData = process.env.APPDATA;
+    const appData = process.env.APPDATA || join(process.env.USERPROFILE || homedir(), "AppData", "Roaming");
     if (appData) {
-      const codexScriptPath = join(appData, "Roaming", "npm", "codex.ps1");
+      const codexScriptPath = join(appData, "npm", "codex.ps1");
       if (await pathExists(codexScriptPath)) {
         cachedCodexCommand = {
           command: "powershell.exe",
