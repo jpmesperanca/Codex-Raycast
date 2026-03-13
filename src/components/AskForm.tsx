@@ -30,7 +30,6 @@ export default function AskForm() {
 
   return (
     <Form
-      enableDrafts
       navigationTitle="Ask Codex"
       actions={
         <ActionPanel>
@@ -43,7 +42,7 @@ export default function AskForm() {
           <Form.Dropdown.Item key={model.value} value={model.value} title={model.title} />
         ))}
       </Form.Dropdown>
-      <Form.TextArea id="question" title="Question" placeholder="Ask anything" />
+      <Form.TextArea id="question" title="Question" placeholder="Ask anything" autoFocus />
     </Form>
   );
 }

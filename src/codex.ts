@@ -10,6 +10,17 @@ type CommandResult = {
   stderr: string;
 };
 
+export type CodexReadiness =
+  | {
+      status: "ready";
+      codexPath: string;
+    }
+  | {
+      status: "blocked";
+      reason: "not-installed" | "not-logged-in" | "unavailable";
+      message: string;
+    };
+
 let cachedCodexPath: string | null = null;
 
 export async function askQuestion(question: string, model: Model): Promise<string> {
@@ -109,20 +120,68 @@ async function resolveCodexPath() {
 }
 
 async function ensureCodexReady() {
+  const readiness = await getCodexReadiness();
+  if (readiness.status !== "ready") {
+    throw new Error(readiness.message);
+  }
+
+  return readiness.codexPath;
+}
+
+export async function getCodexReadiness(): Promise<CodexReadiness> {
   const codexPath = await resolveCodexPath();
 
-  const versionResult = await runCommand(codexPath, ["--version"]);
-  if (versionResult.code !== 0) {
-    throw new Error("Codex CLI is not available. Install `codex` and try again.");
+  let versionResult: CommandResult;
+  try {
+    versionResult = await runCommand(codexPath, ["--version"]);
+  } catch (error) {
+    if (typeof error === "object" && error && "code" in error && error.code === "ENOENT") {
+      return {
+        status: "blocked",
+        reason: "not-installed",
+        message: "Codex CLI is not available. Install `codex` and try again.",
+      };
+    }
+
+    return {
+      status: "blocked",
+      reason: "unavailable",
+      message: formatCodexError(error),
+    };
   }
 
-  const loginResult = await runCommand(codexPath, ["login", "status"]);
+  if (versionResult.code !== 0) {
+    return {
+      status: "blocked",
+      reason: "not-installed",
+      message: "Codex CLI is not available. Install `codex` and try again.",
+    };
+  }
+
+  let loginResult: CommandResult;
+  try {
+    loginResult = await runCommand(codexPath, ["login", "status"]);
+  } catch (error) {
+    return {
+      status: "blocked",
+      reason: "unavailable",
+      message: formatCodexError(error),
+    };
+  }
+
   const loginOutput = `${loginResult.stdout}\n${loginResult.stderr}`;
   if (loginResult.code !== 0 || !/logged in/i.test(loginOutput)) {
-    throw new Error("Codex is not logged in. Run `codex login` in Terminal and try again.");
+    return {
+      status: "blocked",
+      reason: "not-logged-in",
+      message: "Codex is not logged in. Run `codex login` in Terminal and try again.",
+    };
   }
 
-  return codexPath;
+  return {
+    status: "ready",
+    codexPath,
+  };
 }
 
 export function formatCodexError(error: unknown) {
