@@ -1,18 +1,24 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "codex-raycast",
-  "title": "Ask Codex",
-  "description": "Ask questions using your local Codex CLI login.",
+  "title": "ChatGPT - Codex CLI",
+  "description": "Ask questions to ChatGPT using your local Codex CLI. Works with GPT Plus subscription",
   "icon": "icon.png",
+  "author": "jose_esperanca",
+  "platforms": [
+    "macOS",
+    "Windows"
+  ],
+  "categories": [
+    "Productivity"
+  ],
   "license": "MIT",
-  "author": "jpmesperanca",
-  "platforms": ["macOS"],
-  "categories": ["Productivity"],
   "commands": [
     {
-      "name": "index",
-      "title": "Ask Codex",
-      "description": "Ask a question and show Codex's answer.",
+      "name": "ask-chatgpt",
+      "title": "Ask ChatGPT",
+      "subtitle": "Ask a question to ChatGPT",
+      "description": "Asks a question to ChatGPT using your local Codex CLI",
       "mode": "view"
     }
   ],
@@ -28,8 +34,10 @@
     "typescript": "^5.9.3"
   },
   "scripts": {
+    "build": "ray build",
     "dev": "ray develop",
-    "build": "ray build -e dist",
-    "lint": "eslint ."
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "publish": "npx @raycast/api@latest publish"
   }
 }
