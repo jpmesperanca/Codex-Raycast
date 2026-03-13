@@ -1,1 +1,1 @@
-export { default } from "./components/AskForm";
+export { default } from "./components/CommandRoot";
