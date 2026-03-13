@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
 
 import type { Model } from "./models";
 
@@ -10,10 +11,16 @@ type CommandResult = {
   stderr: string;
 };
 
+type CodexCommand = {
+  command: string;
+  argsPrefix: string[];
+  codexPath: string;
+};
+
 export type CodexReadiness =
   | {
       status: "ready";
-      codexPath: string;
+      codexCommand: CodexCommand;
     }
   | {
       status: "blocked";
@@ -21,13 +28,14 @@ export type CodexReadiness =
       message: string;
     };
 
-let cachedCodexPath: string | null = null;
+let cachedCodexCommand: CodexCommand | null = null;
+let cachedReadyCodexCommand: CodexCommand | null = null;
 
 export async function askQuestion(question: string, model: Model): Promise<string> {
-  const codexPath = await ensureCodexReady();
+  const codexCommand = await ensureCodexReady();
 
-  const tempDir = await mkdtemp(`${tmpdir()}/raycast-codex-`);
-  const outputPath = `${tempDir}/answer.md`;
+  const tempDir = await mkdtemp(join(tmpdir(), "raycast-codex-"));
+  const outputPath = join(tempDir, "answer.md");
 
   try {
     const prompt = [
@@ -38,7 +46,7 @@ export async function askQuestion(question: string, model: Model): Promise<strin
       question,
     ].join("\n");
 
-    const result = await runCommand(codexPath, [
+    const result = await runCommand(codexCommand, [
       "exec",
       "--skip-git-repo-check",
       "--sandbox",
@@ -68,12 +76,13 @@ export async function askQuestion(question: string, model: Model): Promise<strin
   }
 }
 
-async function runCommand(command: string, args: string[]): Promise<CommandResult> {
+async function runCommand(commandSpec: CodexCommand, args: string[]): Promise<CommandResult> {
   return await new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
+    const child = spawn(commandSpec.command, [...commandSpec.argsPrefix, ...args], {
       cwd: homedir(),
       env: process.env,
       stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
     });
 
     let stdout = "";
@@ -101,25 +110,29 @@ async function runCommand(command: string, args: string[]): Promise<CommandResul
   });
 }
 
-async function resolveCodexPath() {
-  if (cachedCodexPath) {
-    return cachedCodexPath;
+async function resolveCodexCommand() {
+  if (cachedCodexCommand) {
+    return cachedCodexCommand;
   }
 
-  const shellPath = process.env.SHELL || "/bin/zsh";
-  const lookupResult = await runCommand(shellPath, ["-lc", "command -v codex"]);
-  const resolvedPath = lookupResult.stdout
-    .split("\n")
-    .map((line) => line.trim())
-    .find(Boolean);
-
-  if (lookupResult.code === 0 && resolvedPath) {
-    cachedCodexPath = resolvedPath;
-    return cachedCodexPath;
+  if (process.platform === "win32") {
+    const appData = process.env.APPDATA || join(process.env.USERPROFILE || homedir(), "AppData", "Roaming");
+    if (appData) {
+      const windowsCodexCommand = await resolveWindowsCodexCommand(appData);
+      if (windowsCodexCommand) {
+        cachedCodexCommand = windowsCodexCommand;
+        return cachedCodexCommand;
+      }
+    }
   }
 
-  cachedCodexPath = "codex";
-  return cachedCodexPath;
+  cachedCodexCommand = {
+    command: "codex",
+    argsPrefix: [],
+    codexPath: "codex",
+  };
+
+  return cachedCodexCommand;
 }
 
 async function ensureCodexReady() {
@@ -128,43 +141,31 @@ async function ensureCodexReady() {
     throw new Error(readiness.message);
   }
 
-  return readiness.codexPath;
+  return readiness.codexCommand;
 }
 
 export async function getCodexReadiness(): Promise<CodexReadiness> {
-  const codexPath = await resolveCodexPath();
+  if (cachedReadyCodexCommand) {
+    return {
+      status: "ready",
+      codexCommand: cachedReadyCodexCommand,
+    };
+  }
 
-  let versionResult: CommandResult;
+  const codexCommand = await resolveCodexCommand();
+
+  let loginResult: CommandResult;
   try {
-    versionResult = await runCommand(codexPath, ["--version"]);
+    loginResult = await runCommand(codexCommand, ["login", "status"]);
   } catch (error) {
     if (typeof error === "object" && error && "code" in error && error.code === "ENOENT") {
       return {
         status: "blocked",
         reason: "not-installed",
-        message: "Codex CLI is not available. Install `codex` and try again.",
+        message: buildNotInstalledMessage(),
       };
     }
 
-    return {
-      status: "blocked",
-      reason: "unavailable",
-      message: formatCodexError(error),
-    };
-  }
-
-  if (versionResult.code !== 0) {
-    return {
-      status: "blocked",
-      reason: "not-installed",
-      message: "Codex CLI is not available. Install `codex` and try again.",
-    };
-  }
-
-  let loginResult: CommandResult;
-  try {
-    loginResult = await runCommand(codexPath, ["login", "status"]);
-  } catch (error) {
     return {
       status: "blocked",
       reason: "unavailable",
@@ -177,19 +178,21 @@ export async function getCodexReadiness(): Promise<CodexReadiness> {
     return {
       status: "blocked",
       reason: "not-logged-in",
-      message: "Codex is not logged in. Run `codex login` in Terminal and try again.",
+      message: buildNotLoggedInMessage(),
     };
   }
 
+  cachedReadyCodexCommand = codexCommand;
+
   return {
     status: "ready",
-    codexPath,
+    codexCommand,
   };
 }
 
 export function formatCodexError(error: unknown) {
   if (typeof error === "object" && error && "code" in error && error.code === "ENOENT") {
-    return "Codex CLI is not installed or is not on your PATH. Install it and run `codex login` first.";
+    return buildNotInstalledMessage();
   }
 
   if (error instanceof Error) {
@@ -197,4 +200,48 @@ export function formatCodexError(error: unknown) {
   }
 
   return "Unknown error";
+}
+
+function buildNotInstalledMessage() {
+  if (process.platform === "win32") {
+    return "Codex CLI is not available. Install `@openai/codex` with npm and make sure it is installed under `%APPDATA%\\npm`.";
+  }
+
+  return "Codex CLI is not available. Install `codex` and try again.";
+}
+
+function buildNotLoggedInMessage() {
+  return "Codex is not logged in. Run `codex login` in Terminal and try again.";
+}
+
+async function pathExists(path: string) {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveWindowsCodexCommand(appData: string): Promise<CodexCommand | null> {
+  const npmRoot = join(appData, "npm");
+  const codexJsPath = join(npmRoot, "node_modules", "@openai", "codex", "bin", "codex.js");
+  if (await pathExists(codexJsPath)) {
+    return {
+      command: process.execPath,
+      argsPrefix: [codexJsPath],
+      codexPath: codexJsPath,
+    };
+  }
+
+  const codexPs1Path = join(npmRoot, "codex.ps1");
+  if (await pathExists(codexPs1Path)) {
+    return {
+      command: "powershell.exe",
+      argsPrefix: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", codexPs1Path],
+      codexPath: codexPs1Path,
+    };
+  }
+
+  return null;
 }

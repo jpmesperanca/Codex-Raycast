@@ -96,6 +96,22 @@ function buildReadyMarkdown() {
 }
 
 function buildNotInstalledMarkdown(message: string) {
+  if (process.platform === "win32") {
+    return `# Codex setup required
+
+${message}
+
+## What to do
+
+### Install with npm
+
+\`\`\`powershell
+npm install -g @openai/codex
+\`\`\`
+
+##### After installing, reopen this command.`;
+  }
+
   return `# Codex setup required
 
 ${message}
