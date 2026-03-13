@@ -115,17 +115,6 @@ async function resolveCodexCommand() {
     return cachedCodexCommand;
   }
 
-  if (process.platform === "win32") {
-    const appData = process.env.APPDATA || join(process.env.USERPROFILE || homedir(), "AppData", "Roaming");
-    if (appData) {
-      const windowsCodexCommand = await resolveWindowsCodexCommand(appData);
-      if (windowsCodexCommand) {
-        cachedCodexCommand = windowsCodexCommand;
-        return cachedCodexCommand;
-      }
-    }
-  }
-
   cachedCodexCommand = {
     command: "codex",
     argsPrefix: [],
