@@ -116,7 +116,7 @@ async function resolveCodexCommand() {
   if (process.platform === "win32") {
     const appData = process.env.APPDATA;
     if (appData) {
-      const codexScriptPath = join(appData, "npm", "codex.ps1");
+      const codexScriptPath = join(appData, "Roaming", "npm", "codex.ps1");
       if (await pathExists(codexScriptPath)) {
         cachedCodexCommand = {
           command: "powershell.exe",
@@ -216,7 +216,7 @@ export function formatCodexError(error: unknown) {
 
 function buildNotInstalledMessage() {
   if (process.platform === "win32") {
-    return "Codex CLI is not available. Install `@openai/codex` with npm and make sure `%APPDATA%\\npm\\codex.ps1` exists.";
+    return "Codex CLI is not available. Install `@openai/codex` with npm and make sure `%APPDATA%\\Roaming\\npm\\codex.ps1` exists.";
   }
 
   return "Codex CLI is not available. Install `codex` and try again.";
