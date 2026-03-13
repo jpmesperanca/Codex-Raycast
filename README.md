@@ -1,16 +1,26 @@
-# ChatGPT Raycast
+# Codex-Raycast
 
-Minimal Raycast extension that sends one question to the local `codex` CLI and shows the answer.
+Raycast extension for asking questions through your local `codex` CLI session.
 
-## Requirements
+This extension works currently for macOS only.
 
-- Raycast on macOS
-- `codex` installed and available on `PATH`
-- Logged in with ChatGPT via `codex login`
+## Local Setup
 
-## Development
+This extension depends on a working local Codex install. If Codex is not installed or not logged in, the command will not run.
+
+1. Install the `codex` CLI and make sure it is available on your shell `PATH`.
+2. Confirm codex is working locally:
 
 ```bash
-npm install
-npm run dev
+command -v codex
+codex --version
 ```
+
+3. Log in with your ChatGPT account:
+
+```bash
+codex login
+codex login status
+```
+
+The extension uses your local `codex login` session when it runs commands.
