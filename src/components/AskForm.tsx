@@ -31,7 +31,7 @@ export default function AskForm() {
   return (
     <Form
       enableDrafts
-      navigationTitle="Ask ChatGPT"
+      navigationTitle="Ask Codex"
       actions={
         <ActionPanel>
           <Action.SubmitForm title="Ask" onSubmit={handleSubmit} />
