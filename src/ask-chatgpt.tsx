@@ -1,1 +1,1 @@
-export { default } from "./components/CommandRoot";
+export { default } from "./components/Root";

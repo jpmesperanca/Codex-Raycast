@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Form, showToast, Toast, useNavigation } from "@raycast/api";
 
-import { DEFAULT_MODEL, MODEL_OPTIONS } from "../models";
-import type { Model } from "../models";
+import { DEFAULT_MODEL, MODEL_OPTIONS } from "../utils/models";
+import type { Model } from "../utils/models";
 import { AnswerDetail } from "./AnswerDetail";
 
 type AskFormValues = {
