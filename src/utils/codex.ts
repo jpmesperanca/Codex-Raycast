@@ -10,26 +10,14 @@ const execFileAsync = promisify(execFile);
 
 let resolvedCodexPath: string | undefined;
 
-async function getCodexPath(): Promise<string> {
-  if (resolvedCodexPath) return resolvedCodexPath;
-
-  try {
-    const { stdout } = await execFileAsync("/bin/zsh", ["-lc", "which codex"]);
-    resolvedCodexPath = stdout.trim();
-    if (resolvedCodexPath) return resolvedCodexPath;
-  } catch {}
-
-  resolvedCodexPath = "codex";
-  return resolvedCodexPath;
-}
-
 export async function runCodexCommand(command: string, args: string[] = []): Promise<string> {
   return process.platform === "win32" ? runWindowsCodexCommand(command, args) : runUnixCodexCommand(command, args);
 }
 
 async function runWindowsCodexCommand(command: string, args: string[] = []): Promise<string> {
-  const fullCommand = args.length ? `codex ${command} ${args.join(" ")}` : `codex ${command}`;
-  const { stdout, stderr } = await execAsync(fullCommand);
+  const { stdout: wherePath } = await execFileAsync("where", ["codex"]);
+  const codexPath = wherePath.split("\n")[0].trim();
+  const { stdout, stderr } = await execFileAsync(codexPath, [command, ...args]);
   return `${stdout.trim()}\n${stderr.trim()}`;
 }
 
@@ -37,6 +25,19 @@ async function runUnixCodexCommand(command: string, args: string[] = []): Promis
   const codexPath = await getCodexPath();
   const { stdout, stderr } = await execFileAsync(codexPath, [command, ...args]);
   return `${stdout.trim()}\n${stderr.trim()}`;
+}
+
+async function getCodexPath(): Promise<string> {
+  if (resolvedCodexPath) return resolvedCodexPath;
+
+  try {
+    const { stdout } = await execFileAsync("/bin/zsh", ["-lc", "which codex"]);
+    resolvedCodexPath = stdout.trim();
+    if (resolvedCodexPath) return resolvedCodexPath;
+  } catch { }
+
+  resolvedCodexPath = "codex";
+  return resolvedCodexPath;
 }
 
 export async function askQuestion(prompt: string, model: Model): Promise<string> {
