@@ -1,4 +1,4 @@
-# ChatGPT — Codex CLI for Raycast
+# ChatGPT — Codex CLI
 
 Ask ChatGPT directly from Raycast, powered by your local **OpenAI Codex CLI**. 
 
