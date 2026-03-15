@@ -4,13 +4,14 @@
   "title": "ChatGPT - Codex CLI",
   "description": "Ask questions to ChatGPT using your local Codex CLI. Works with GPT Plus subscription",
   "icon": "icon.png",
-  "author": "jose_esperanca",
+  "author": "jpmesperanca",
   "platforms": [
     "macOS",
     "Windows"
   ],
   "categories": [
-    "Productivity"
+    "Productivity",
+    "Web"
   ],
   "license": "MIT",
   "commands": [

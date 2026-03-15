@@ -1,6 +1,6 @@
-import { exec, spawn } from "node:child_process";
+import { exec } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Model } from "./models";
