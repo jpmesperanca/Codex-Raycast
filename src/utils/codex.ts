@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,6 +6,14 @@ import { promisify } from "node:util";
 import { Model } from "./models";
 
 const execFileAsync = promisify(execFile);
+
+let codexPath: string | undefined;
+
+async function resolveCodexPath(): Promise<string> {
+  if (codexPath) return codexPath;
+  const { stdout } = await execFileAsync("/bin/zsh", ["-lc", "which codex"]);
+  return stdout.trim();
+}
 
 export async function runCodexCommand(command: string, args: string[] = []): Promise<string> {
   return process.platform === "win32" ? runWindowsCodexCommand(command, args) : runUnixCodexCommand(command, args);
@@ -17,7 +25,8 @@ async function runWindowsCodexCommand(command: string, args: string[] = []): Pro
 }
 
 async function runUnixCodexCommand(command: string, args: string[] = []): Promise<string> {
-  const { stdout, stderr } = await execFileAsync("/bin/zsh", ["-lc", "codex", command, ...args]);
+  const codexPath = await resolveCodexPath();
+  const { stdout, stderr } = await execFileAsync(codexPath, [command, ...args]);
   return `${stdout.trim()}\n${stderr.trim()}`;
 }
 
