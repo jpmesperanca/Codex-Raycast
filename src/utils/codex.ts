@@ -7,36 +7,18 @@ import { Model } from "./models";
 
 const execFileAsync = promisify(execFile);
 
-let resolvedCodexPath: string | undefined;
-
 export async function runCodexCommand(command: string, args: string[] = []): Promise<string> {
   return process.platform === "win32" ? runWindowsCodexCommand(command, args) : runUnixCodexCommand(command, args);
 }
 
 async function runWindowsCodexCommand(command: string, args: string[] = []): Promise<string> {
-  const { stdout, stderr } = await execFileAsync("cmd.exe", ["/c", "echo", command, ...args]);
+  const { stdout, stderr } = await execFileAsync("cmd.exe", ["/c", "codex", command, ...args]);
   return `${stdout.trim()}\n${stderr.trim()}`;
 }
 
 async function runUnixCodexCommand(command: string, args: string[] = []): Promise<string> {
-  const codexPath = await getCodexPath();
-  const { stdout, stderr } = await execFileAsync(codexPath, [command, ...args]);
+  const { stdout, stderr } = await execFileAsync("/bin/zsh", ["-lc", "codex", command, ...args]);
   return `${stdout.trim()}\n${stderr.trim()}`;
-}
-
-async function getCodexPath(): Promise<string> {
-  if (resolvedCodexPath) return resolvedCodexPath;
-
-  try {
-    const { stdout } = await execFileAsync("/bin/zsh", ["-lc", "which codex"]);
-    resolvedCodexPath = stdout.trim();
-    if (resolvedCodexPath) return resolvedCodexPath;
-  } catch {
-    // Ignore errors and fallback to default path
-  }
-
-  resolvedCodexPath = "codex";
-  return resolvedCodexPath;
 }
 
 export async function askQuestion(prompt: string, model: Model): Promise<string> {
