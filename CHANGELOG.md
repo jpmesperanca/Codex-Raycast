@@ -1,3 +1,6 @@
 # ChatGPT - Codex CLI Changelog
 
-## [Initial Version] - {PR_MERGE_DATE}
+## [1.0.0] - 2026-03-15
+
+- Setup extension code
+- Added `Ask ChatGPT` command
