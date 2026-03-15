@@ -1,11 +1,10 @@
-import { exec, execFile } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Model } from "./models";
 
-const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
 
 let resolvedCodexPath: string | undefined;
@@ -15,9 +14,7 @@ export async function runCodexCommand(command: string, args: string[] = []): Pro
 }
 
 async function runWindowsCodexCommand(command: string, args: string[] = []): Promise<string> {
-  const { stdout: wherePath } = await execFileAsync("where", ["codex"]);
-  const codexPath = wherePath.split("\n")[0].trim();
-  const { stdout, stderr } = await execFileAsync(codexPath, [command, ...args]);
+  const { stdout, stderr } = await execFileAsync("cmd.exe", ["/c", "echo", command, ...args]);
   return `${stdout.trim()}\n${stderr.trim()}`;
 }
 
@@ -34,7 +31,9 @@ async function getCodexPath(): Promise<string> {
     const { stdout } = await execFileAsync("/bin/zsh", ["-lc", "which codex"]);
     resolvedCodexPath = stdout.trim();
     if (resolvedCodexPath) return resolvedCodexPath;
-  } catch { }
+  } catch {
+    // Ignore errors and fallback to default path
+  }
 
   resolvedCodexPath = "codex";
   return resolvedCodexPath;
